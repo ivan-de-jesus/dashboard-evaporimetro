@@ -1,127 +1,130 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dashboard Evaporímetro</title>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard Evaporímetro</title>
 
-  <link rel="stylesheet" href="styles.css?v=1.0.1" />
+    <link rel="stylesheet" href="styles.css?v=1.0.1" />
 
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-</head>
-<body>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  </head>
+  <body>
+    <main class="dashboard">
+      <section class="hero-card">
+        <div class="hero-content">
+          <p class="eyebrow">Sistema IoT</p>
+          <h1>Dashboard Evaporímetro</h1>
+          <p class="subtitle">
+            Monitoreo de pulsos, evaporación acumulada y tasa estimada en tiempo
+            real.
+          </p>
 
-  <main class="dashboard">
+          <div class="controls">
+            <label for="siteSelect">Ubicación</label>
+            <select id="siteSelect">
+              <option value="JARDIN">Jardín Polinizador IITCA</option>
+              <option value="SANPABLO">Parcela San Pablo Tlalchichilpa</option>
+            </select>
 
-    <section class="hero-card">
-      <div class="hero-content">
-        <p class="eyebrow">Sistema IoT</p>
-        <h1>Dashboard Evaporímetro</h1>
-        <p class="subtitle">
-          Monitoreo de pulsos, evaporación acumulada y tasa estimada en tiempo real.
-        </p>
-
-        <div class="controls">
-          <label for="siteSelect">Ubicación</label>
-          <select id="siteSelect">
-            <option value="JARDIN">Jardín Polinizador IITCA</option>
-            <option value="SANPABLO">Parcela San Pablo Tlalchichilpa</option>
-          </select>
-
-          <button id="refreshBtn">Actualizar</button>
-        </div>
-      </div>
-
-      <div class="status-panel">
-        <span class="status-dot"></span>
-        <p>API conectada</p>
-        <strong id="lastUpdate">--</strong>
-      </div>
-    </section>
-
-    <section class="cards-grid">
-      <article class="metric-card primary">
-        <p>Evaporación total</p>
-        <h2 id="etTotal">-- mm</h2>
-        <span>Acumulado del dispositivo</span>
-      </article>
-
-      <article class="metric-card">
-        <p>Pulsos totales</p>
-        <h2 id="pulsesTotal">--</h2>
-        <span>Conteo acumulado</span>
-      </article>
-
-      <article class="metric-card">
-        <p>Última ventana</p>
-        <h2 id="etWindow">-- mm</h2>
-        <span>Evaporación del último envío</span>
-      </article>
-
-      <article class="metric-card">
-        <p>Tasa estimada</p>
-        <h2 id="rate">-- mm/h</h2>
-        <span>Velocidad de evaporación</span>
-      </article>
-    </section>
-
-    <section class="content-grid">
-      <article class="chart-card">
-        <div class="section-header">
-          <div>
-            <p class="eyebrow">Histórico</p>
-            <h3>Evaporación total</h3>
-          </div>
-          <span id="recordCount">-- registros</span>
-        </div>
-
-        <canvas id="etChart"></canvas>
-      </article>
-
-      <article class="chart-card">
-        <div class="section-header">
-          <div>
-            <p class="eyebrow">Actividad</p>
-            <h3>Pulsos por ventana</h3>
+            <button id="refreshBtn">Actualizar</button>
+            <div class="control-group">
+              <label for="dateFilter">Fecha</label>
+              <input type="date" id="dateFilter" />
+            </div>
           </div>
         </div>
 
-        <canvas id="pulseChart"></canvas>
-      </article>
-    </section>
-
-    <section class="table-card">
-      <div class="section-header">
-        <div>
-          <p class="eyebrow">Registros</p>
-          <h3>Últimas mediciones</h3>
+        <div class="status-panel">
+          <span class="status-dot"></span>
+          <p>API conectada</p>
+          <strong id="lastUpdate">--</strong>
         </div>
-      </div>
+      </section>
 
-      <div class="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>Fecha</th>
-              <th>Dispositivo</th>
-              <th>Pulsos total</th>
-              <th>ET total (mm)</th>
-              <th>Pulsos ventana</th>
-              <th>ET ventana (mm)</th>
-              <th>Tasa (mm/h)</th>
-            </tr>
-          </thead>
-          <tbody id="recordsTable">
-            <tr>
-              <td colspan="7">Cargando datos...</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+      <section class="cards-grid">
+        <article class="metric-card primary">
+          <p>Evaporación total</p>
+          <h2 id="etTotal">-- mm</h2>
+          <span>Acumulado del dispositivo</span>
+        </article>
 
-  </main>
+        <article class="metric-card">
+          <p>Pulsos totales</p>
+          <h2 id="pulsesTotal">--</h2>
+          <span>Conteo acumulado</span>
+        </article>
 
-  <script src="app.js?v=1.0.1"></script>
-</body>
+        <article class="metric-card">
+          <p>Última ventana</p>
+          <h2 id="etWindow">-- mm</h2>
+          <span>Evaporación del último envío</span>
+        </article>
+
+
+        <article class="metric-card daily">
+          <p>ET₀ diaria estimada</p>
+          <h2 id="dailyEt">-- mm/día</h2>
+          <span>Suma de pulsos del día × 0.254 mm</span>
+        </article>
+      </section>
+
+      <section class="content-grid">
+        <article class="chart-card">
+          <div class="section-header">
+            <div>
+              <p class="eyebrow">Histórico</p>
+              <h3>Evaporación total</h3>
+            </div>
+            <span id="recordCount">-- registros</span>
+          </div>
+
+          <canvas id="etChart"></canvas>
+        </article>
+
+        <article class="chart-card">
+          <div class="section-header">
+            <div>
+              <p class="eyebrow">Actividad</p>
+              <h3>Pulsos por ventana</h3>
+            </div>
+          </div>
+
+          <canvas id="pulseChart"></canvas>
+        </article>
+      </section>
+
+      <section class="table-card">
+        <div class="section-header">
+          <div>
+            <p class="eyebrow">Registros</p>
+            <h3>Últimas mediciones</h3>
+          </div>
+        </div>
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Dispositivo</th>
+                <th>Pulsos total</th>
+                <th>ET total (mm)</th>
+                <th>Pulsos ventana</th>
+                <th>ET ventana (mm)</th>
+                
+              </tr>
+            </thead>
+            <tbody id="recordsTable">
+              <tr>
+                <td colspan="7">Cargando datos...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <script src="app.js?v=1.0.1"></script>
+  </body>
 </html>

@@ -274,6 +274,30 @@ tbody tr:hover {
   background: rgba(255, 255, 255, 0.06);
 }
 
+input[type="date"] {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 13px 16px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text);
+  outline: none;
+  color-scheme: dark;
+}
+
+.control-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.metric-card.daily {
+  background:
+    linear-gradient(
+      135deg,
+      rgba(34, 197, 94, 0.24),
+      rgba(255, 255, 255, 0.08)
+    );
+}
+
 @media (max-width: 980px) {
   .hero-card {
     grid-template-columns: 1fr;
