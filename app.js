@@ -10,15 +10,21 @@ const siteSelect = document.getElementById("siteSelect");
 const dateFilter = document.getElementById("dateFilter");
 const refreshBtn = document.getElementById("refreshBtn");
 
-const etTotal = document.getElementById("etTotal");
-const pulsesTotal = document.getElementById("pulsesTotal");
-const etWindow = document.getElementById("etWindow");
+//const etTotal = document.getElementById("etTotal");
+//const pulsesTotal = document.getElementById("pulsesTotal");
+//const etWindow = document.getElementById("etWindow");
+const monthlyEt = document.getElementById("monthlyEt");
 const dailyEt = document.getElementById("dailyEt");
+
+
 
 const lastUpdate = document.getElementById("lastUpdate");
 const recordCount = document.getElementById("recordCount");
 const recordsTable = document.getElementById("recordsTable");
 
+
+const downloadBtn = document.getElementById("downloadBtn");
+const downloadMenu = document.getElementById("downloadMenu");
 // ===============================
 // VARIABLES GLOBALES
 // ===============================
@@ -246,6 +252,49 @@ async function fetchData() {
 }
 
 // ===============================
+// CALCULAR ET MENSUAL
+// ===============================
+
+function calculateMonthlyEt(allRows, selectedDate) {
+  if (!selectedDate) {
+    monthlyEt.textContent = "-- mm";
+    return {
+      pulses: 0,
+      et: 0
+    };
+  }
+
+  const [selectedYear, selectedMonth] = selectedDate.split("-");
+
+  const totalMonthlyPulses = allRows.reduce((total, row) => {
+    const rowDate = getDatePart(row.fecha);
+    const [rowYear, rowMonth] = rowDate.split("-");
+
+    if (rowYear !== selectedYear || rowMonth !== selectedMonth) {
+      return total;
+    }
+
+    const pulses = Number(row.pulses_window);
+
+    if (!Number.isFinite(pulses) || pulses < 0) {
+      return total;
+    }
+
+    return total + pulses;
+  }, 0);
+
+  const estimatedMonthlyEt = totalMonthlyPulses * MM_PER_PULSE;
+
+  monthlyEt.textContent =
+    `${formatNumber(estimatedMonthlyEt, 3)} mm`;
+
+  return {
+    pulses: totalMonthlyPulses,
+    et: estimatedMonthlyEt
+  };
+}
+
+// ===============================
 // SELECCIONAR FECHA MÁS RECIENTE
 // ===============================
 
@@ -310,16 +359,18 @@ function calculateDailyEt(rows) {
   };
 }
 
-// ===============================
-// RENDERIZAR DASHBOARD
-// ===============================
-
 function renderDashboard(rows) {
   recordCount.textContent =
     `${rows.length} ${rows.length === 1 ? "registro" : "registros"}`;
 
+  const selectedDate = dateFilter.value;
+
+  calculateMonthlyEt(downloadedRows, selectedDate);
+
   if (!rows.length) {
     resetDashboard();
+
+    calculateMonthlyEt(downloadedRows, selectedDate);
 
     recordsTable.innerHTML = `
       <tr>
@@ -339,14 +390,14 @@ function renderDashboard(rows) {
 
   const latest = sortedRows[0];
 
-  etTotal.textContent =
-    `${formatNumber(latest.et_mm_total, 3)} mm`;
+  //etTotal.textContent =
+  //  `${formatNumber(latest.et_mm_total, 3)} mm`;
 
-  pulsesTotal.textContent =
-    formatInteger(latest.pulses_total);
+  // pulsesTotal.textContent =
+  //   formatInteger(latest.pulses_total);
 
-  etWindow.textContent =
-    `${formatNumber(latest.et_mm_window, 3)} mm`;
+  // etWindow.textContent =
+  //   `${formatNumber(latest.et_mm_window, 3)} mm`;
 
   lastUpdate.textContent =
     formatDate(latest.fecha);
@@ -361,15 +412,13 @@ function renderDashboard(rows) {
 // ===============================
 
 function resetDashboard() {
-  etTotal.textContent = "-- mm";
-  pulsesTotal.textContent = "--";
-  etWindow.textContent = "-- mm";
+  //etTotal.textContent = "-- mm";
+  monthlyEt.textContent = "-- mm";
   dailyEt.textContent = "-- mm/día";
 
   lastUpdate.textContent = "Sin datos";
   recordCount.textContent = "0 registros";
 }
-
 // ===============================
 // RENDERIZAR TABLA
 // ===============================
@@ -392,23 +441,37 @@ function renderTable(rows) {
 // ===============================
 
 function updateCharts(rows) {
+  const selectedDate = dateFilter.value;
+
+  // ===============================
+  // GRÁFICA 1: ET DIARIA DEL MES
+  // ===============================
+
+  const dailyEtRows = getDailyEtForSelectedMonth(downloadedRows, selectedDate);
+
+  const etLabels = dailyEtRows.map((row) => {
+    const [year, month, day] = row.date.split("-");
+    return `${day}/${month}`;
+  });
+
+  const etData = dailyEtRows.map((row) => {
+    return Number(row.et.toFixed(3));
+  });
+
+  // ===============================
+  // GRÁFICA 2: PULSOS DEL DÍA
+  // ===============================
+
   const ordered = [...rows].sort((a, b) => {
     return parseDateValue(a.fecha) - parseDateValue(b.fecha);
   });
 
-  const labels = ordered.map(row =>
+  const pulseLabels = ordered.map(row =>
     formatChartTime(row.fecha)
   );
 
-  const etData = ordered.map(row => {
-    const value = Number(row.et_mm_total);
-
-    return Number.isFinite(value) ? value : null;
-  });
-
   const pulseData = ordered.map(row => {
     const value = Number(row.pulses_window);
-
     return Number.isFinite(value) ? value : 0;
   });
 
@@ -431,14 +494,14 @@ function updateCharts(rows) {
   etChart = new Chart(etCtx, {
     type: "line",
     data: {
-      labels,
+      labels: etLabels,
       datasets: [
         {
-          label: "ET total (mm)",
+          label: "ET diaria acumulada (mm)",
           data: etData,
           tension: 0.35,
           fill: true,
-          pointRadius: ordered.length > 100 ? 0 : 3
+          pointRadius: dailyEtRows.length > 100 ? 0 : 3
         }
       ]
     },
@@ -448,7 +511,7 @@ function updateCharts(rows) {
   pulseChart = new Chart(pulseCtx, {
     type: "bar",
     data: {
-      labels,
+      labels: pulseLabels,
       datasets: [
         {
           label: "Pulsos por registro",
@@ -504,7 +567,9 @@ function getChartOptions(unit) {
       y: {
         beginAtZero: true,
         ticks: {
-          color: "#aab4c8"
+          color: "#aab4c8",
+           stepSize: 1,
+    precision: 0
         },
         grid: {
           color: "rgba(255,255,255,0.08)"
@@ -512,6 +577,48 @@ function getChartOptions(unit) {
       }
     }
   };
+}
+
+// ===============================
+// AGRUPAR ET DIARIA DEL MES
+// ===============================
+
+function getDailyEtForSelectedMonth(allRows, selectedDate) {
+  if (!selectedDate) return [];
+
+  const [selectedYear, selectedMonth] = selectedDate.split("-");
+
+  const dailyMap = {};
+
+  allRows.forEach((row) => {
+    const rowDatePart = getDatePart(row.fecha);
+    const [rowYear, rowMonth] = rowDatePart.split("-");
+
+    if (rowYear !== selectedYear || rowMonth !== selectedMonth) {
+      return;
+    }
+
+    const pulses = Number(row.pulses_window);
+
+    if (!Number.isFinite(pulses) || pulses < 0) {
+      return;
+    }
+
+    if (!dailyMap[rowDatePart]) {
+      dailyMap[rowDatePart] = {
+        date: rowDatePart,
+        pulses: 0,
+        et: 0
+      };
+    }
+
+    dailyMap[rowDatePart].pulses += pulses;
+    dailyMap[rowDatePart].et += pulses * MM_PER_PULSE;
+  });
+
+  return Object.values(dailyMap).sort((a, b) => {
+    return new Date(a.date) - new Date(b.date);
+  });
 }
 
 // ===============================
@@ -545,6 +652,86 @@ siteSelect.addEventListener("change", () => {
 });
 
 // ===============================
+// DESCARGA DE REGISTROS CSV
+// ===============================
+
+function getRowsByDownloadRange(range) {
+  const now = new Date();
+
+  if (range === "all") {
+    return [...downloadedRows];
+  }
+
+  let startDate = new Date(now);
+
+  if (range === "month") {
+    startDate.setMonth(startDate.getMonth() - 1);
+  }
+
+  if (range === "three-months") {
+    startDate.setMonth(startDate.getMonth() - 3);
+  }
+
+  return downloadedRows.filter((row) => {
+    const rowDate = parseDateValue(row.fecha);
+    return rowDate >= startDate && rowDate <= now;
+  });
+}
+
+function convertRowsToCSV(rows) {
+  const headers = [
+  "Fecha",
+  "Dispositivo",
+  "Pulsos total",
+  "ET total mm",
+  "Pulsos ventana",
+  "ET ventana mm"
+];
+
+  const csvRows = rows.map((row) => {
+    return [
+  formatDate(row.fecha),
+  row.device_id ?? "",
+  row.pulses_total ?? "",
+  row.et_mm_total ?? "",
+  row.pulses_window ?? "",
+  row.et_mm_window ?? ""
+]
+  .map((value) => `"${String(value).replace(/"/g, '""')}"`)
+  .join(",");
+  });
+
+  return [headers.join(","), ...csvRows].join("\n");
+}
+
+function downloadCSV(rows, range) {
+  if (!rows.length) {
+    alert("No hay registros para descargar en este rango.");
+    return;
+  }
+
+  const csvContent = convertRowsToCSV(rows);
+  const blob = new Blob(["\uFEFF" + csvContent], {
+    type: "text/csv;charset=utf-8;"
+  });
+
+  const site = siteSelect.value || "sitio";
+
+  const fileName = `evaporimetro_${site}_${range}_${new Date()
+    .toISOString()
+    .slice(0, 10)}.csv`;
+
+  const link = document.createElement("a");
+  const url = URL.createObjectURL(blob);
+
+  link.href = url;
+  link.download = fileName;
+  link.click();
+
+  URL.revokeObjectURL(url);
+}
+
+// ===============================
 // INICIO
 // ===============================
 
@@ -552,3 +739,30 @@ fetchData();
 
 // Actualización automática cada 60 segundos
 setInterval(fetchData, 60000);
+
+
+downloadBtn.addEventListener("click", () => {
+  downloadMenu.classList.toggle("hidden");
+});
+
+downloadMenu.addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+
+  if (!button) return;
+
+  const range = button.dataset.range;
+  const rows = getRowsByDownloadRange(range);
+
+  downloadCSV(rows, range);
+
+  downloadMenu.classList.add("hidden");
+});
+
+document.addEventListener("click", (event) => {
+  const clickedInsideMenu = downloadMenu.contains(event.target);
+  const clickedButton = downloadBtn.contains(event.target);
+
+  if (!clickedInsideMenu && !clickedButton) {
+    downloadMenu.classList.add("hidden");
+  }
+});

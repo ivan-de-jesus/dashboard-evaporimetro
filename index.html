@@ -43,6 +43,7 @@
       </section>
 
       <section class="cards-grid">
+      <!--
         <article class="metric-card primary">
           <p>Evaporación total</p>
           <h2 id="etTotal">-- mm</h2>
@@ -60,7 +61,13 @@
           <h2 id="etWindow">-- mm</h2>
           <span>Evaporación del último envío</span>
         </article>
-
+-->
+        
+<article class="metric-card">
+  <p>Acumulado mensual</p>
+  <h2 id="monthlyEt">-- mm</h2>
+  <span>Evaporación acumulada del mes actual</span>
+</article>
 
         <article class="metric-card daily">
           <p>ET₀ diaria estimada</p>
@@ -74,7 +81,7 @@
           <div class="section-header">
             <div>
               <p class="eyebrow">Histórico</p>
-              <h3>Evaporación total</h3>
+              <h3>Evaporación diaria acumulada</h3>
             </div>
             <span id="recordCount">-- registros</span>
           </div>
@@ -94,35 +101,47 @@
         </article>
       </section>
 
-      <section class="table-card">
-        <div class="section-header">
-          <div>
-            <p class="eyebrow">Registros</p>
-            <h3>Últimas mediciones</h3>
-          </div>
-        </div>
+  <section class="table-card">
+  <div class="section-header table-header-actions">
+    <div>
+      <span class="eyebrow">REGISTROS</span>
+      <h2>Últimas mediciones</h2>
+    </div>
 
-        <div class="table-wrapper">
-          <table>
-            <thead>
-              <tr>
-                <th>Fecha</th>
-                <th>Dispositivo</th>
-                <th>Pulsos total</th>
-                <th>ET total (mm)</th>
-                <th>Pulsos ventana</th>
-                <th>ET ventana (mm)</th>
-                
-              </tr>
-            </thead>
-            <tbody id="recordsTable">
-              <tr>
-                <td colspan="7">Cargando datos...</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
+    <div class="download-area">
+      <button id="downloadBtn" class="download-btn" title="Descargar registros">
+        ⬇
+      </button>
+
+      <div id="downloadMenu" class="download-menu hidden">
+        <button data-range="month">Último mes</button>
+        <button data-range="three-months">Últimos 3 meses</button>
+        <button data-range="all">Todo</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th>Dispositivo</th>
+          <th>Pulsos total</th>
+          <th>ET total (mm)</th>
+          <th>Pulsos ventana</th>
+          <th>ET ventana (mm)</th>
+        </tr>
+      </thead>
+
+      <tbody id="recordsTable">
+        <tr>
+          <td colspan="6">Cargando registros...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
     </main>
 
     <script src="app.js?v=1.0.1"></script>
